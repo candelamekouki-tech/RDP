@@ -1,0 +1,44 @@
+name: RDP
+
+on:
+  workflow_dispatch:
+
+jobs:
+  secure-rdp:
+    runs-on: windows-latest
+    timeout-minutes: 3600
+
+    steps:
+      - name: Configure Core RDP Settings
+        run: |
+          # Enable Remote Desktop
+          Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name "fDenyTSConnections" -Value 0
+
+          # Allow RDP through Windows Firewall
+          Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
+
+          # Disable Network Level Authentication (optional)
+          Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name "UserAuthentication" -Value 0
+
+      - name: Create User for RDP
+        run: |
+          net user runnerAdmin P@ssword123 /add
+          net localgroup administrators runnerAdmin /add
+
+      - name: Display Connection Info
+        run: |
+          echo "====================================="
+          echo "        ✅ RDP Server Ready"
+          echo "====================================="
+          echo "IP Address:"
+          ipconfig | findstr /C:"IPv4"
+          echo "Username: runnerAdmin"
+          echo "Password: P@ssword123"
+          echo "====================================="
+          echo "💡 Connect using Remote Desktop App"
+          echo "====================================="
+
+      - name: Keep RDP Session Alive
+        run: |
+          echo "Server is running... Keep window open"
+          ping -t 127.0.0.1 > nul
